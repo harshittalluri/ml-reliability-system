@@ -1,23 +1,8 @@
-def generate_recommendations(dataset_report, model_metrics):
+import os
+import sys
 
-    recommendations = []
+backend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "backend")
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
 
-    # Check imbalance
-    class_dist = dataset_report["class_distribution"]
-    ratio = max(class_dist.values()) / min(class_dist.values())
-
-    if ratio > 2:
-        recommendations.append("Apply SMOTE to balance dataset")
-
-    # Check accuracy
-    if model_metrics["accuracy"] < 0.75:
-        recommendations.append("Try more complex model like XGBoost")
-
-    # Check recall
-    if model_metrics["recall"] < 0.6:
-        recommendations.append("Improve recall using hyperparameter tuning")
-
-    # General suggestion
-    recommendations.append("Perform feature importance analysis")
-
-    return recommendations
+from engine.recommendation_engine import generate_recommendations

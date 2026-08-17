@@ -1,9 +1,17 @@
+import os
+import sys
 import streamlit as st
 import pandas as pd
-from main_pipeline import main
 import matplotlib.pyplot as plt
 import seaborn as sns
 import shap
+from main_pipeline import main
+# Ensure backend directory is in python path
+backend_path = os.path.join(os.path.dirname(__file__), "backend")
+if backend_path not in sys.path:
+    sys.path.insert(0, backend_path)
+
+from main_pipeline import main
 
 st.title("ML Reliability Analyzer")
 
@@ -32,78 +40,78 @@ if uploaded_file is not None:
         # Model Metrics
         # -----------------------------
         st.subheader("Model Metrics")
-        st.write(results["metrics"])
+        st.write(results.get("metrics", {}))
 
-        metrics_df = pd.DataFrame(
-            results["metrics"].items(),
-            columns=["Metric", "Score"]
-        )
+        if results.get("metrics"):
+            metrics_df = pd.DataFrame(
+                results["metrics"].items(),
+                columns=["Metric", "Score"]
+            )
 
-        fig, ax = plt.subplots()
-        sns.barplot(data=metrics_df, x="Metric", y="Score", ax=ax)
-        ax.set_ylim(0, 1)
-        st.pyplot(fig)
+            fig, ax = plt.subplots()
+            sns.barplot(data=metrics_df, x="Metric", y="Score", ax=ax)
+            ax.set_ylim(0, 1)
+            st.pyplot(fig)
 
         # -----------------------------
         # Failure Risk
         # -----------------------------
         st.subheader("Failure Risk Score")
-        st.write(results["risk"])
+        st.write(results.get("risk"))
 
         # -----------------------------
         # Detected Issues
         # -----------------------------
         st.subheader("Detected Issues")
-
-        for issue in results["issues"]:
-            st.write("-", issue)
+        issues = results.get("issues", [])
+        if issues:
+            for issue in issues:
+                st.write("-", issue)
+        else:
+            st.write("No critical issues detected.")
 
         # -----------------------------
         # Recommendations
         # -----------------------------
         st.subheader("Recommended Improvements")
+        recs = results.get("recommendations", [])
+        if recs:
+            for rec in recs:
+                st.write("-", rec)
+        else:
+            st.write("No recommendations needed.")
 
-        for rec in results["recommendations"]:
-            st.write("-", rec)
-
-            
+        # -----------------------------
+        # Dataset Drift Score
+        # -----------------------------
         st.subheader("Dataset Drift Score")
+        st.write(results.get("drift_score"))
 
-        st.write(results["drift_score"])
-        if results["drift_features"]:
-
+        if results.get("drift_features"):
             st.subheader("Drifted Features")
-
             for f in results["drift_features"]:
                 st.write("-", f)
 
-        
-
-        if results["drift_scores"]:
-
+        if results.get("drift_scores"):
             drift_df = pd.DataFrame(
-            results["drift_scores"].items(),
-            columns=["Feature", "p_value"]
-        )
+                results["drift_scores"].items(),
+                columns=["Feature", "p_value"]
+            )
 
-        fig4, ax4 = plt.subplots()
-
-        sns.barplot(
-            data=drift_df.sort_values("p_value"),
-            x="p_value",
-            y="Feature",
-            ax=ax4
-        )
-
-        ax4.axvline(0.05, color="red", linestyle="--")
-
-        st.pyplot(fig4)
+            fig4, ax4 = plt.subplots()
+            sns.barplot(
+                data=drift_df.sort_values("p_value"),
+                x="p_value",
+                y="Feature",
+                ax=ax4
+            )
+            ax4.axvline(0.05, color="red", linestyle="--")
+            st.pyplot(fig4)
 
         # -----------------------------
         # Feature Importance Chart
         # -----------------------------
-        if results["top_features"]:
-
+        if results.get("top_features"):
             st.subheader("Top Important Features")
 
             feature_df = pd.DataFrame(
@@ -112,32 +120,29 @@ if uploaded_file is not None:
             )
 
             fig2, ax2 = plt.subplots()
-
             sns.barplot(
                 data=feature_df,
                 y="Feature",
                 x="Importance",
                 ax=ax2
             )
-
             st.pyplot(fig2)
 
         # -----------------------------
         # SHAP Explainability
         # -----------------------------
-        if results.get("shap_values") is not None:
+        if results.get("shap_values") is not None and results.get("sample_data") is not None:
+            try:
+                st.subheader("Model Explainability (SHAP)")
+                shap_values = results["shap_values"]
+                sample_data = pd.DataFrame(results["sample_data"])
 
-            st.subheader("Model Explainability (SHAP)")
-
-            shap_values = results["shap_values"]
-            sample_data = results["sample_data"]
-
-            plt.clf()
-
-            shap.summary_plot(
-                shap_values,
-                sample_data,
-                show=False
-            )
-
-            st.pyplot(plt.gcf())
+                plt.clf()
+                shap.summary_plot(
+                    shap_values,
+                    sample_data,
+                    show=False
+                )
+                st.pyplot(plt.gcf())
+            except Exception as e:
+                st.write("SHAP visualization unavailable:", e)

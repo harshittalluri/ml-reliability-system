@@ -1,25 +1,13 @@
-from imblearn.over_sampling import SMOTE
-from sklearn.preprocessing import StandardScaler
+import os
+import sys
 
+backend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "backend")
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
 
-def fix_class_imbalance(X, y):
-
-    # If too many features, skip SMOTE
-    if X.shape[1] > 1000:
-        print("Skipping SMOTE (too many features)")
-        return X, y
-
-    try:
-        sm = SMOTE(random_state=42)
-        X_resampled, y_resampled = sm.fit_resample(X, y)
-        return X_resampled, y_resampled
-    except:
-        return X, y
-
-
-def scale_features(X):
-
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-
-    return X_scaled
+from engine.fix_engine import (
+    fix_class_imbalance,
+    scale_features,
+    fit_scale_features,
+    transform_scale_features
+)

@@ -1,14 +1,8 @@
-def calculate_failure_risk(model_metrics, dataset_report):
+import os
+import sys
 
-    accuracy = model_metrics["accuracy"]
+backend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "backend")
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
 
-    class_counts = dataset_report["class_distribution"]
-    imbalance_ratio = max(class_counts.values()) / min(class_counts.values())
-
-    # Simple risk formula
-    risk_score = (1 - accuracy) + (imbalance_ratio / 10)
-
-    if risk_score > 1:
-        risk_score = 1
-
-    return round(risk_score, 2)
+from engine.failure_predictor import calculate_failure_risk

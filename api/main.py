@@ -1,7 +1,8 @@
-from fastapi import FastAPI
+import os
+import sys
 
-app = FastAPI()
+backend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "backend")
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
 
-@app.get("/")
-def home():
-    return {"message": "ML Reliability System Running"}
+from api import app
